@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifyAdminToken, ADMIN_COOKIE_NAME } from "@/lib/adminAuth";
-import { getOrders, updateOrderStatus, updateOrder, updateOrderServices, getOrderById, deleteOrder } from "@/lib/db";
+import { prisma, getOrders, updateOrderStatus, updateOrder, updateOrderServices, getOrderById, deleteOrder } from "@/lib/db";
+import { sendOrderCompletedThankYouEmail } from "@/lib/mailchimp";
 
 export const dynamic = "force-dynamic";
 
@@ -43,11 +44,21 @@ export async function PATCH(request) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
 
+    const existingStatus = (existingOrder.status || "pending").toLowerCase().trim();
+
+    // Freeze completed orders — status and details cannot be changed once completed
+    if (existingStatus === "completed") {
+      return NextResponse.json(
+        { error: "Completed orders are frozen and cannot be modified." },
+        { status: 400 }
+      );
+    }
+
     // Determine final status
     const finalStatus =
       status !== undefined
         ? String(status).toLowerCase().trim()
-        : (existingOrder.status || "pending").toLowerCase().trim();
+        : existingStatus;
 
     // Restrict changing time to pending orders only
     if (scheduled_date !== undefined && finalStatus === "completed") {
@@ -97,6 +108,31 @@ export async function PATCH(request) {
     }
 
     const updatedOrder = await getOrderById(id);
+
+    // Send Thank You email to customer when transitioning from pending -> completed
+    if (existingStatus === "pending" && finalStatus === "completed" && updatedOrder?.customer_email) {
+      try {
+        const subscriber = await prisma.newsletterSubscriber.findUnique({
+          where: { email: updatedOrder.customer_email.trim().toLowerCase() },
+          select: { firstName: true, lastName: true },
+        });
+        const customerName =
+          [subscriber?.firstName, subscriber?.lastName].filter(Boolean).join(" ").trim() ||
+          updatedOrder.customer_email.split("@")[0];
+
+        await sendOrderCompletedThankYouEmail({
+          orderId: updatedOrder.order_id || id,
+          customerEmail: updatedOrder.customer_email,
+          customerName,
+          address: updatedOrder.address,
+          scheduledDate: updatedOrder.scheduled_date,
+          totalAmount: updatedOrder.total_amount ?? updatedOrder.service_price ?? 0,
+          items: updatedOrder.items || [],
+        });
+      } catch (emailErr) {
+        console.error("[Admin patch order] Failed to send completion thank-you email:", emailErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,

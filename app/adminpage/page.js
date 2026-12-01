@@ -357,7 +357,24 @@ export default function AdminPage() {
 
   // 4. Order Management Actions
   const handleStageOrderStatus = (orderId, newStatus) => {
+    const order = orders.find((o) => o.order_id === orderId);
+    const currentStatus = (pendingOrders[orderId]?.status || order?.status || "pending").toLowerCase();
+    if (currentStatus === "completed") {
+      showNotification("error", `Order #${orderId} is already completed and frozen.`);
+      return;
+    }
+
     const validStatus = (newStatus || "").toLowerCase() === "completed" ? "completed" : "pending";
+    if (currentStatus === "pending" && validStatus === "completed") {
+      if (
+        !confirm(
+          `Mark Order #${orderId} as Completed?\n\nOnce completed, the order status will be frozen and a thank-you email will be sent to the customer.`
+        )
+      ) {
+        return;
+      }
+    }
+
     setOrders((prev) =>
       prev.map((o) => (o.order_id === orderId ? { ...o, status: validStatus } : o))
     );

@@ -343,17 +343,31 @@ export default function OrdersTab({
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
                           <select
                             value={currentStatus}
+                            disabled={!isPending}
                             onChange={(e) => handleStageOrderStatus(order.order_id, e.target.value)}
-                            title="Change Order Status"
+                            title={
+                              isPending
+                                ? "Change Order Status"
+                                : "Completed orders are frozen and cannot be changed"
+                            }
                             style={{
-                              background: isStatusChanged ? "#1e1b4b" : "#020617",
-                              border: isStatusChanged ? "1px solid #818cf8" : "1px solid #334155",
-                              color: "#f8fafc",
+                              background: !isPending
+                                ? "rgba(15, 23, 42, 0.5)"
+                                : isStatusChanged
+                                ? "#1e1b4b"
+                                : "#020617",
+                              border: !isPending
+                                ? "1px solid #1e293b"
+                                : isStatusChanged
+                                ? "1px solid #818cf8"
+                                : "1px solid #334155",
+                              color: !isPending ? "#64748b" : "#f8fafc",
                               padding: "6px 8px",
                               borderRadius: "6px",
                               fontSize: "0.8rem",
                               fontWeight: 600,
-                              cursor: "pointer",
+                              cursor: isPending ? "pointer" : "not-allowed",
+                              opacity: isPending ? 1 : 0.7,
                             }}
                           >
                             <option value="pending">Pending</option>
