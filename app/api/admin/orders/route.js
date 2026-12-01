@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { verifyAdminToken, ADMIN_COOKIE_NAME } from "@/lib/adminAuth";
-import { getOrders, updateOrderStatus, updateOrder, getOrderById, deleteOrder } from "@/lib/db";
+import { getOrders, updateOrderStatus, updateOrder, updateOrderServices, getOrderById, deleteOrder } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,7 @@ export async function PATCH(request) {
     }
 
     const body = await request.json();
-    const { id, status, scheduled_date, address, phoneno } = body;
+    const { id, status, scheduled_date, address, phoneno, items } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Order ID is required." }, { status: 400 });
@@ -58,6 +58,27 @@ export async function PATCH(request) {
         },
         { status: 400 }
       );
+    }
+
+    // Restrict modifying services to pending orders only
+    if (items !== undefined && finalStatus === "completed") {
+      return NextResponse.json(
+        {
+          error:
+            "Cannot modify services for completed orders. Set status to Pending first.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (items !== undefined) {
+      if (!Array.isArray(items) || items.length === 0) {
+        return NextResponse.json(
+          { error: "An order must contain at least one service." },
+          { status: 400 }
+        );
+      }
+      await updateOrderServices(id, items);
     }
 
     if (status !== undefined) {

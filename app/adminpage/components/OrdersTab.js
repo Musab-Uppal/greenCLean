@@ -15,6 +15,7 @@ export default function OrdersTab({
   handleStageOrderStatus,
   handleStageOrderScheduleTime,
   handleOpenRescheduleModal,
+  handleOpenEditServicesModal,
   handleDeleteOrder,
   parseOrderDateTime,
 }) {
@@ -360,37 +361,66 @@ export default function OrdersTab({
                           </select>
 
                           {isPending ? (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenRescheduleModal(order)}
-                              title="Change arrival time / date for this pending order"
-                              style={{
-                                background: "linear-gradient(135deg, rgba(14, 165, 233, 0.15), rgba(2, 132, 199, 0.25))",
-                                border: "1px solid rgba(56, 189, 248, 0.4)",
-                                color: "#38bdf8",
-                                padding: "6px 10px",
-                                borderRadius: "6px",
-                                fontSize: "0.78rem",
-                                fontWeight: 600,
-                                cursor: "pointer",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "5px",
-                                whiteSpace: "nowrap",
-                                transition: "all 0.15s ease",
-                              }}
-                            >
-                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <circle cx="12" cy="12" r="10" />
-                                <polyline points="12 6 12 12 16 14" />
-                              </svg>
-                              <span>Change Time</span>
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditServicesModal(order)}
+                                title="Add or remove services and recalculate order price"
+                                style={{
+                                  background: "linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.25))",
+                                  border: "1px solid rgba(52, 211, 153, 0.4)",
+                                  color: "#34d399",
+                                  padding: "6px 10px",
+                                  borderRadius: "6px",
+                                  fontSize: "0.78rem",
+                                  fontWeight: 600,
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  whiteSpace: "nowrap",
+                                  transition: "all 0.15s ease",
+                                }}
+                              >
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <path d="M12 20h9" />
+                                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                                </svg>
+                                <span>Edit Services</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleOpenRescheduleModal(order)}
+                                title="Change arrival time / date for this pending order"
+                                style={{
+                                  background: "linear-gradient(135deg, rgba(14, 165, 233, 0.15), rgba(2, 132, 199, 0.25))",
+                                  border: "1px solid rgba(56, 189, 248, 0.4)",
+                                  color: "#38bdf8",
+                                  padding: "6px 10px",
+                                  borderRadius: "6px",
+                                  fontSize: "0.78rem",
+                                  fontWeight: 600,
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "5px",
+                                  whiteSpace: "nowrap",
+                                  transition: "all 0.15s ease",
+                                }}
+                              >
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                  <circle cx="12" cy="12" r="10" />
+                                  <polyline points="12 6 12 12 16 14" />
+                                </svg>
+                                <span>Change Time</span>
+                              </button>
+                            </>
                           ) : (
                             <button
                               type="button"
                               disabled
-                              title="Time cannot be changed for completed orders. Switch status to Pending first."
+                              title="Services & time cannot be changed for completed orders. Switch status to Pending first."
                               style={{
                                 background: "rgba(15, 23, 42, 0.5)",
                                 border: "1px solid #1e293b",
@@ -410,7 +440,7 @@ export default function OrdersTab({
                                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                               </svg>
-                              <span>Time Locked</span>
+                              <span>Locked</span>
                             </button>
                           )}
 

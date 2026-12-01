@@ -21,6 +21,7 @@ import CouponsTab from "./components/CouponsTab";
 import CouponModal from "./components/CouponModal";
 import LeaveTab from "./components/LeaveTab";
 import RescheduleOrderModal from "./components/RescheduleOrderModal";
+import EditOrderServicesModal from "./components/EditOrderServicesModal";
 import CategoryModals from "./components/CategoryModals";
 import ServiceModals from "./components/ServiceModals";
 
@@ -102,6 +103,11 @@ export default function AdminPage() {
   const [rescheduleCustomTime, setRescheduleCustomTime] = useState("");
   const [isCustomTime, setIsCustomTime] = useState(false);
   const [rescheduleSaving, setRescheduleSaving] = useState(false);
+
+  // Edit Order Services modal state (for pending orders)
+  const [editingOrderServices, setEditingOrderServices] = useState(null);
+  const [editingOrderItems, setEditingOrderItems] = useState([]);
+  const [orderServicesSaving, setOrderServicesSaving] = useState(false);
 
   // Category modals/form
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
@@ -504,6 +510,84 @@ export default function AdminPage() {
       showNotification("error", "Failed to communicate with server.");
     } finally {
       setRescheduleSaving(false);
+    }
+  };
+
+  // Open Edit Order Services Modal (for pending orders)
+  const handleOpenEditServicesModal = (order) => {
+    const currentStatus = (pendingOrders[order.order_id]?.status || order.status || "pending").toLowerCase();
+    if (currentStatus === "completed") {
+      showNotification("error", "Cannot modify services of completed orders. Set status to Pending first.");
+      return;
+    }
+
+    let initialItems = [];
+    if (Array.isArray(order.items) && order.items.length > 0) {
+      initialItems = order.items.map((it, idx) => ({
+        key: `existing-${it.order_item_id || idx}-${it.product_service_id}`,
+        order_item_id: it.order_item_id || null,
+        product_service_id: it.product_service_id,
+        service_name: it.service_name || "Service",
+        category_name: it.category_name || "General",
+        service_time: it.service_time || "",
+        price: Number(it.price) || 0,
+      }));
+    } else if (order.service_id) {
+      initialItems = [
+        {
+          key: `legacy-${order.service_id}`,
+          order_item_id: null,
+          product_service_id: order.service_id,
+          service_name: order.service_name || "Service",
+          category_name: order.category_name || "General",
+          service_time: order.service_time || "",
+          price: Number(order.total_amount ?? order.service_price ?? 0),
+        },
+      ];
+    }
+
+    setEditingOrderServices(order);
+    setEditingOrderItems(initialItems);
+  };
+
+  // Save updated services & recalculated price directly to DB
+  const handleSaveOrderServices = async () => {
+    if (!editingOrderServices || editingOrderItems.length === 0) return;
+
+    setOrderServicesSaving(true);
+    try {
+      const res = await fetch("/api/admin/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingOrderServices.order_id,
+          items: editingOrderItems.map((it) => ({
+            order_item_id: it.order_item_id,
+            product_service_id: it.product_service_id,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.order) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.order_id === editingOrderServices.order_id ? data.order : o
+          )
+        );
+        showNotification(
+          "success",
+          `✓ Order #${editingOrderServices.order_id} services updated! Final price: £${Number(data.order.total_amount || 0).toFixed(2)}`
+        );
+        setEditingOrderServices(null);
+        setEditingOrderItems([]);
+      } else {
+        showNotification("error", data.error || "Failed to update order services.");
+      }
+    } catch (err) {
+      console.error("Save order services error:", err);
+      showNotification("error", "Failed to communicate with server.");
+    } finally {
+      setOrderServicesSaving(false);
     }
   };
 
@@ -1015,6 +1099,7 @@ export default function AdminPage() {
             handleStageOrderStatus={handleStageOrderStatus}
             handleStageOrderScheduleTime={handleStageOrderScheduleTime}
             handleOpenRescheduleModal={handleOpenRescheduleModal}
+            handleOpenEditServicesModal={handleOpenEditServicesModal}
             handleDeleteOrder={handleDeleteOrder}
             parseOrderDateTime={parseOrderDateTime}
           />
@@ -1099,6 +1184,22 @@ export default function AdminPage() {
           setIsCustomTime={setIsCustomTime}
           rescheduleSaving={rescheduleSaving}
           handleSaveReschedule={handleSaveReschedule}
+        />
+
+        {/* Edit Order Services Modal */}
+        <EditOrderServicesModal
+          order={editingOrderServices}
+          items={editingOrderItems}
+          setItems={setEditingOrderItems}
+          services={services}
+          categories={categories}
+          coupons={coupons}
+          saving={orderServicesSaving}
+          onClose={() => {
+            setEditingOrderServices(null);
+            setEditingOrderItems([]);
+          }}
+          onSave={handleSaveOrderServices}
         />
 
         {/* Category Add & Edit Modals */}
