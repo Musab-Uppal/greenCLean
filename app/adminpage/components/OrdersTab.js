@@ -298,7 +298,7 @@ export default function OrdersTab({
                           ) : (
                             <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
                               <span
-                                title="Completed orders cannot be rescheduled. Set status to Pending first to change time."
+                                title="Completed orders are frozen and cannot be rescheduled."
                                 style={{
                                   display: "inline-flex",
                                   alignItems: "center",
@@ -341,38 +341,50 @@ export default function OrdersTab({
                       </td>
                       <td style={{ textAlign: "right" }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "8px", flexWrap: "wrap" }}>
-                          <select
-                            value={currentStatus}
-                            disabled={!isPending}
-                            onChange={(e) => handleStageOrderStatus(order.order_id, e.target.value)}
-                            title={
-                              isPending
-                                ? "Change Order Status"
-                                : "Completed orders are frozen and cannot be changed"
-                            }
-                            style={{
-                              background: !isPending
-                                ? "rgba(15, 23, 42, 0.5)"
-                                : isStatusChanged
-                                ? "#1e1b4b"
-                                : "#020617",
-                              border: !isPending
-                                ? "1px solid #1e293b"
-                                : isStatusChanged
-                                ? "1px solid #818cf8"
-                                : "1px solid #334155",
-                              color: !isPending ? "#64748b" : "#f8fafc",
-                              padding: "6px 8px",
-                              borderRadius: "6px",
-                              fontSize: "0.8rem",
-                              fontWeight: 600,
-                              cursor: isPending ? "pointer" : "not-allowed",
-                              opacity: isPending ? 1 : 0.7,
-                            }}
-                          >
-                            <option value="pending">Pending</option>
-                            <option value="completed">Completed</option>
-                          </select>
+                          {isPending ? (
+                            <select
+                              value={currentStatus}
+                              onChange={(e) => handleStageOrderStatus(order.order_id, e.target.value)}
+                              title="Change Order Status"
+                              style={{
+                                background: isStatusChanged ? "#1e1b4b" : "#020617",
+                                border: isStatusChanged ? "1px solid #818cf8" : "1px solid #334155",
+                                color: "#f8fafc",
+                                padding: "6px 8px",
+                                borderRadius: "6px",
+                                fontSize: "0.8rem",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                              }}
+                            >
+                              <option value="pending">Pending</option>
+                              <option value="completed">Completed</option>
+                            </select>
+                          ) : (
+                            <span
+                              title="Order status is completed and frozen"
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: "5px",
+                                padding: "6px 10px",
+                                borderRadius: "6px",
+                                background: "rgba(16, 185, 129, 0.12)",
+                                border: "1px solid rgba(16, 185, 129, 0.3)",
+                                color: "#34d399",
+                                fontSize: "0.78rem",
+                                fontWeight: 700,
+                                cursor: "not-allowed",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                              </svg>
+                              <span>Completed</span>
+                            </span>
+                          )}
 
                           {isPending ? (
                             <>
@@ -434,7 +446,7 @@ export default function OrdersTab({
                             <button
                               type="button"
                               disabled
-                              title="Services & time cannot be changed for completed orders. Switch status to Pending first."
+                              title="Completed orders are frozen and cannot be modified."
                               style={{
                                 background: "rgba(15, 23, 42, 0.5)",
                                 border: "1px solid #1e293b",
